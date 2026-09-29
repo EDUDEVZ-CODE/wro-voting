@@ -13,6 +13,7 @@ est construite à la demande afin qu'un import du module ne échoue jamais
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -28,17 +29,82 @@ except ImportError:  # pragma: no cover
     pass
 
 
+def sanitize_database_url(url: str) -> str:
+    """Nettoie une URL de base de données coming de l'environnement.
+
+    Deux correction utiles, qui évite des messages d'erreur incompréhensibles :
+
+    1. les espaces autour de la valeur (souvent introduits en collant depuis un
+       tableau de bord) ;
+    2. les crochets autour du mot de passe. En copiant une ligne de connexion
+       depuis certains interfaces, on obtient parfois ``:([mot-de-passe])@hôte``.
+       Or un crochets dans la partie « autorité » de l'URL fait échouer
+       l'analyse de l'URL elle-même (Python lève une ``ValueError`` sur
+       ``urlsplit``) avant même que la connexion ne soit tentée.
+
+    Les identifiants ne sont jamais modifiés, seulement leur habillage.
+    """
+    cleaned = (url or "").strip().strip('"').strip("'")
+    match = re.match(
+        r"^(?P<prefix>[a-zA-Z0-9+]+://[^:@/]+:)(?P<password>\[[^\]]*\]|[^@]*)(?P<suffix>@.*)$",
+        cleaned,
+    )
+    if match:
+        password = match.group("password").strip("[]\"'")
+        cleaned = f"{match.group('prefix')}{password}{match.group('suffix')}"
+    return cleaned
+
+
 def normalize_database_url(url: str) -> str:
     """Normalise une URL de base de données pour SQLAlchemy.
 
     Render et Supabase fournissent souvent des URL ``postgres://`` ou
     ``postgresql://``. On force le driver ``psycopg`` (psycopg 3).
     """
-    if url.startswith("postgres://"):
-        return "postgresql+psycopg://" + url[len("postgres://") :]
-    if url.startswith("postgresql://"):
-        return "postgresql+psycopg://" + url[len("postgresql://") :]
-    return url
+    cleaned = sanitize_database_url(url)
+    if cleaned.startswith("postgres://"):
+        return "postgresql+psycopg://" + cleaned[len("postgres://") :]
+    if cleaned.startswith("postgresql://"):
+        return "postgresql+psycopg://" + cleaned[len("postgresql://") :]
+    return cleaned
+
+
+def describe_database_url(url: str) -> dict[str, object]:
+    """Décrit une URL de base de données SANS jamais révéler de secret.
+
+    Utilisé par la commande ``flask check-db`` et par les messages d'erreur :
+    seuls le schéma, la présence des identifiants et la base sont exposés.
+    """
+    cleaned = sanitize_database_url(url)
+    match = re.match(
+        r"^(?P<scheme>[a-zA-Z0-9+]+)://"
+        r"(?:(?P<user>[^:@/]*)(?::(?P<password>[^@]*))?@)?"
+        r"(?P<host>[^:/?]*)(?::(?P<port>\d+))?"
+        r"(?P<path>/[^?]*)?",
+        cleaned,
+    )
+    if not match:
+        return {"scheme": None, "valid": False}
+
+    parts = match.groupdict()
+    return {
+        "scheme": parts["scheme"],
+        "user": parts["user"] or "",
+        "has_password": bool(parts["password"]),
+        "host": parts["host"] or "",
+        "port": parts["port"] or "",
+        "database": (parts["path"] or "").lstrip("/"),
+        # Indicatif calculé sur la valeur BRUTE : sans cela, il serait
+        # toujours False puisque l'URL a déjà été nettoyée au-dessus.
+        "had_brackets": "[" in url or "]" in url,
+        "valid": True,
+    }
+
+
+def mask_database_url(url: str) -> str:
+    """Version affichable d'une URL : les identifiants sont remplacés par « *** »."""
+    return re.sub(r"://([^@/]*@)", r"://***@", sanitize_database_url(url))
+
 
 
 class BaseConfig:

@@ -213,4 +213,82 @@ def test_dotenv_example_does_not_contain_real_secrets():
     for line in text.splitlines():
         if line.strip().startswith("SECRET_KEY="):
             value = line.split("=", 1)[1].strip()
-            assert "changez" in value.lower() or "exemple" in value.lower() or "xxx" in value.lower()
+            assert "change-me" in value, "SECRET_KEY d'exemple trop réaliste"
+    assert "postgresql://username:password@host:5432/database" in text
+
+
+# ---------------------------------------------------------------------------
+# Robustesse de la configuration PostgreSQL / Supabase
+# ---------------------------------------------------------------------------
+def test_database_url_is_normalized_for_psycopg():
+    from config import normalize_database_url
+
+    assert normalize_database_url(
+        "postgres://u:p@h:5432/b"
+    ) == "postgresql+psycopg://u:p@h:5432/b"
+    assert normalize_database_url(
+        "postgresql://u:p@h:5432/b"
+    ) == "postgresql+psycopg://u:p@h:5432/b"
+
+
+def test_brackets_around_password_are_removed():
+    """Les crochets copiés depuis un dashboard cassent l'analyse de l'URL.
+
+    Une URL comme ``postgresql://user:[mdp]@hote:5432/base`` fait échouer
+    ``urlsplit`` (Python 3.14) et fait échouer la connexion : on les retire.
+    """
+    from config import normalize_database_url, sanitize_database_url
+
+    source = "postgresql://utilisateur:[MdpSupabase1]@hote.supabase.co:5432/postgres"
+    assert sanitize_database_url(source) == (
+        "postgresql://utilisateur:MdpSupabase1@hote.supabase.co:5432/postgres"
+    )
+    assert normalize_database_url(source) == (
+        "postgresql+psycopg://utilisateur:MdpSupabase1@hote.supabase.co:5432/postgres"
+    )
+
+
+def test_database_url_whitespace_and_quotes_are_trimmed():
+    from config import sanitize_database_url
+
+    assert sanitize_database_url("  postgresql://u:p@h:5432/b  ") == (
+        "postgresql://u:p@h:5432/b"
+    )
+    assert sanitize_database_url('"postgresql://u:p@h:5432/b"') == (
+        "postgresql://u:p@h:5432/b"
+    )
+
+
+def test_describe_database_url_never_reveals_the_password():
+    from config import describe_database_url, mask_database_url
+
+    url = "postgresql://utilisateur:MonMotDePasseSecret@hote:5432/base"
+    info = describe_database_url(url)
+    assert info["user"] == "utilisateur"
+    assert info["host"] == "hote"
+    assert info["database"] == "base"
+    assert info["has_password"] is True
+    assert "MonMotDePasseSecret" not in str(info)
+    assert "MonMotDePasseSecret" not in mask_database_url(url)
+
+
+def test_describe_database_url_detects_brackets_on_the_raw_value():
+    """L'indicateur de crochets doit regarder la valeur saisie, pas nettoyée."""
+    from config import describe_database_url
+
+    with_brackets = describe_database_url(
+        "postgresql://utilisateur:[Mdp]@hote:5432/base"
+    )
+    assert with_brackets["had_brackets"] is True
+    assert with_brackets["user"] == "utilisateur"
+
+    without = describe_database_url("postgresql://utilisateur:Mdp@hote:5432/base")
+    assert without["had_brackets"] is False
+
+
+def test_check_db_command_exists():
+    """La commande de diagnostic doit exister pour aider au déploiement."""
+    from app import create_app
+
+    app = create_app("testing")
+    assert "check-db" in app.cli.commands

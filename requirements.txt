@@ -16,7 +16,7 @@ gunicorn==23.0.0
 # --- Base de données PostgreSQL (Render / Supabase) -----------------------
 # Nécessaire uniquement si DATABASE_URL pointe vers PostgreSQL.
 # SQLite (développement) fonctionne sans ce paquet.
-psycopg[binary]>=3.2.3
+psycopg[binary]==3.2.3
 
 # --- Tests -----------------------------------------------------------------
 pytest==8.3.4
