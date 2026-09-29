@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "macros.html" import flashes, empty_state with context %}
+
+{% block title %}Résultats{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Résultats</h1>
+    <p class="muted">
+      Vote fermé le {{ vote_state.closed_at.strftime('%d/%m/%Y à %H:%M') if vote_state.closed_at else '—' }}
+      · moyennes par critère.
+    </p>
+  </div>
+</div>
+
+{{ flashes() }}
+
+{% if results %}
+  <div class="results-list">
+    {% for result in results %}
+      <section class="card result-card">
+        <div class="result-head">
+          <div>
+            <h2 class="result-name">
+              <span class="rank">#{{ result.rank }}</span> {{ result.project.name }}
+            </h2>
+            <p class="muted small">
+              {{ result.project.group.name }} ·
+              {{ result.evaluations_count }} évaluation(s)
+            </p>
+          </div>
+          <div class="result-total">
+            <span class="total-label">Total moyen</span>
+            <strong>{{ '%.1f'|format(result.total_average) }} / {{ total_points }}</strong>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table table-criteria">
+            <thead>
+              <tr>{% for field, label, maximum, hint in criteria %}<th>{{ label }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+              <tr>
+                {% for field, label, maximum, hint in criteria %}
+                  <td>
+                    <span class="score">{{ '%.1f'|format(result.averages[field]) }}</span>
+                    <span class="score-max">/ {{ maximum }}</span>
+                    <div class="mini-bar"><span style="width: {{ (result.averages[field] / maximum * 100)|round(1) }}%"></span></div>
+                  </td>
+                {% endfor %}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="row-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_vote.result_detail', project_id=result.project.id) }}">
+            Détail des évaluations
+          </a>
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+
+  <p class="muted small">
+    Les résultats sont des moyennes : un projet évalué par moins de personnes
+    reste comparable.
+  </p>
+{% else %}
+  {{ empty_state('Aucun projet', 'Aucun projet à afficher.') }}
+{% endif %}
+{% endblock %}

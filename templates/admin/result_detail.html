@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty_state with context %}
+
+{% block title %}Détail — {{ project.name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb"><a href="{{ url_for('admin_vote.results') }}">← Résultats</a></nav>
+
+<div class="page-head">
+  <div>
+    <h1>{{ project.name }}</h1>
+    <p class="muted">{{ project.group.name }} · {{ evaluations|length }} évaluation(s)</p>
+  </div>
+</div>
+
+{% if evaluations %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Évaluateur</th>
+            <th>Groupe</th>
+            {% for field, label, maximum, hint in criteria %}
+              <th class="num" title="{{ label }}">{{ short_labels[field] }} <span class="muted">/ {{ maximum }}</span></th>
+            {% endfor %}
+            <th class="num">Total</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for evaluation in evaluations %}
+            <tr>
+              <td class="link-strong">{{ evaluation.user.full_name }}</td>
+              <td class="muted">{{ evaluation.user.group.name if evaluation.user.group else '—' }}</td>
+              {% for field, label, maximum, hint in criteria %}
+                <td class="num">{{ evaluation.scores()[field] }}</td>
+              {% endfor %}
+              <td class="num"><strong>{{ evaluation.total }}</strong></td>
+              <td class="muted small">
+                {{ evaluation.created_at.strftime('%d/%m/%Y') if evaluation.created_at else '—' }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  {{ empty_state('Aucune évaluation', "Ce projet n'a reçu aucune évaluation.") }}
+{% endif %}
+{% endblock %}

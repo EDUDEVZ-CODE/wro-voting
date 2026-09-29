@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "macros.html" import flashes, progress_bar, empty_state with context %}
+
+{% block title %}Mes projets{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Bonjour, {{ current_user.first_name or current_user.username }}</h1>
+    <p class="muted">
+      {% if current_user.group %}Groupe : <strong>{{ current_user.group.name }}</strong>
+      {% else %}<span>Aucun groupe rattaché</span>{% endif %}
+    </p>
+  </div>
+
+  <div class="vote-status {{ 'is-open' if vote_state.is_open else 'is-closed' }}">
+    <span class="dot" aria-hidden="true"></span>
+    <div>
+      <span class="label">Statut du vote</span>
+      <strong>{{ '🟢 Vote ouvert' if vote_state.is_open else '🔴 Vote fermé' }}</strong>
+    </div>
+  </div>
+</div>
+
+{{ flashes() }}
+
+{% if not vote_state.is_open %}
+  <div class="alert alert-info">
+    Le vote est fermé : les évaluations ne sont plus modifiables et les résultats
+    sont communiqués par l'administrateur.
+  </div>
+{% endif %}
+
+<section class="card">
+  <div class="card-head">
+    <h2 class="card-title">Ma progression</h2>
+    <p class="card-subtitle">Projets à évaluer : {{ total_done }}/{{ total_to_rate }}</p>
+  </div>
+  <div class="card-body">
+    {{ progress_bar(total_done, total_to_rate) }}
+    {% if total_to_rate == 0 %}
+      <p class="muted small">Aucun projet à évaluer pour le moment.</p>
+    {% endif %}
+  </div>
+</section>
+
+<h2 class="section-title">Projets du club</h2>
+
+{% if cards %}
+  <div class="grid">
+    {% for item in cards %}
+      {% set project = item.project %}
+      <article class="card project-card">
+        <div class="project-card-head">
+          <div>
+            <h3 class="project-name">{{ project.name }}</h3>
+            <p class="project-group">{{ project.group.name }}</p>
+          </div>
+          {% if item.is_own_group %}
+            <span class="badge badge-muted">Votre groupe</span>
+          {% elif item.evaluation %}
+            <span class="badge badge-ok">✓ Évaluation terminée</span>
+          {% elif item.can_evaluate %}
+            <span class="badge badge-neutral">À évaluer</span>
+          {% else %}
+            <span class="badge badge-muted">Non évaluable</span>
+          {% endif %}
+        </div>
+
+        <p class="project-desc">{{ project.description|truncate(320, true, '…') }}</p>
+
+        {% if project.source_url %}
+          <p class="project-source">
+            <a href="{{ project.source_url }}" target="_blank" rel="noopener noreferrer">
+              🔗 En savoir plus
+            </a>
+          </p>
+        {% endif %}
+
+        <div class="project-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('main.project_detail', project_id=project.id) }}">
+            Détails
+          </a>
+
+          {% if item.is_own_group %}
+            <span class="muted small">Vous ne pouvez pas évaluer ce projet.</span>
+          {% elif not item.can_evaluate %}
+            <span class="muted small">Vous n'êtes pas autorisé à évaluer.</span>
+          {% elif not vote_state.is_open %}
+            <span class="muted small">Vote fermé</span>
+          {% elif item.evaluation %}
+            <a class="btn btn-secondary btn-sm"
+               href="{{ url_for('main.evaluate', project_id=project.id) }}">
+              Modifier mon évaluation
+            </a>
+          {% else %}
+            <a class="btn btn-primary btn-sm" href="{{ url_for('main.evaluate', project_id=project.id) }}">
+              Évaluer
+            </a>
+          {% endif %}
+        </div>
+
+        {% if item.evaluation %}
+          <p class="muted small">Total donné : {{ item.evaluation.total }} / {{ total_points }}</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  {{ empty_state('Aucun projet pour le moment', "L'administrateur n'a pas encore publié de projets.") }}
+{% endif %}
+{% endblock %}

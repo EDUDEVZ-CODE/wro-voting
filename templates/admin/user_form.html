@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf with context %}
+
+{% block title %}Modifier l'utilisateur{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb"><a href="{{ url_for('admin.users') }}">← Utilisateurs</a></nav>
+
+<div class="page-head">
+  <div>
+    <h1>Modifier {{ user.username }}</h1>
+    <p class="muted">Laissez le mot de passe vide pour le conserver.</p>
+  </div>
+</div>
+
+<form method="post" class="card form">
+  {{ csrf() }}
+
+  <div class="card-body form-grid">
+    <div class="field">
+      <label for="first_name">Prénom</label>
+      <input type="text" id="first_name" name="first_name" value="{{ form.first_name }}" maxlength="80">
+    </div>
+
+    <div class="field">
+      <label for="last_name">Nom</label>
+      <input type="text" id="last_name" name="last_name" value="{{ form.last_name }}" maxlength="80">
+    </div>
+
+    <div class="field">
+      <label for="username">Nom d'utilisateur <span class="req">*</span></label>
+      <input type="text" id="username" name="username" value="{{ form.username }}"
+             autocapitalize="none" spellcheck="false" required>
+    </div>
+
+    <div class="field">
+      <label for="password">Nouveau mot de passe</label>
+      <input type="password" id="password" name="password" autocomplete="new-password" minlength="8">
+    </div>
+
+    <div class="field">
+      <label for="group_id">Groupe</label>
+      <select id="group_id" name="group_id">
+        <option value="">— Aucun —</option>
+        {% for group in groups %}
+          <option value="{{ group.id }}" {{ 'selected' if form.group_id == group.id|string }}>{{ group.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="role">Rôle <span class="req">*</span></label>
+      <select id="role" name="role">
+        <option value="USER" {{ 'selected' if form.role == 'USER' }}>USER — évalue les projets</option>
+        <option value="ADMIN" {{ 'selected' if form.role == 'ADMIN' }}>ADMIN — organise le vote</option>
+      </select>
+    </div>
+
+    <div class="field field-check">
+      <label for="is_active">
+        <input type="checkbox" id="is_active" name="is_active" value="1"
+               {{ 'checked' if form.is_active in ('1', 1, true, 'on') }}>
+        Compte actif
+      </label>
+      <p class="hint">Un compte désactivé ne peut plus se connecter.</p>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Enregistrer</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">Annuler</a>
+  </div>
+</form>
+{% endblock %}

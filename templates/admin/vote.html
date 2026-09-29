@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "macros.html" import flashes, csrf, progress_bar, empty_state with context %}
+
+{% block title %}Vote{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>État du vote</h1>
+    <p class="muted">Un seul vote actif : <strong>{{ 'ouvert' if vote_state.is_open else 'fermé' }}</strong>.</p>
+  </div>
+  <div class="vote-status {{ 'is-open' if vote_state.is_open else 'is-closed' }}">
+    <span class="dot" aria-hidden="true"></span>
+    <div>
+      <span class="label">Statut</span>
+      <strong>{{ '🟢 Ouvert' if vote_state.is_open else '🔴 Fermé' }}</strong>
+    </div>
+  </div>
+</div>
+
+{{ flashes() }}
+
+<section class="card">
+  <div class="card-head">
+    <h2 class="card-title">Actions</h2>
+    <p class="card-subtitle">
+      {{ projects_count }} projet(s) · {{ evaluations_count }} évaluation(s) enregistrée(s)
+    </p>
+  </div>
+  <div class="card-body actions-list">
+    {% if vote_state.is_open %}
+      <form method="post" class="inline-form" data-confirm="Fermer définitivement le vote ? Les évaluations ne pourront plus être modifiées.">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="close">
+        <button class="btn btn-danger" type="submit">Fermer le vote</button>
+      </form>
+      <p class="muted small">
+        Ouvert le {{ vote_state.opened_at.strftime('%d/%m/%Y à %H:%M') if vote_state.opened_at else '—' }}.
+        Tant que le vote est ouvert, les membres peuvent créer, modifier et supprimer leurs évaluations.
+      </p>
+      <a class="btn btn-secondary" href="{{ url_for('admin_vote.results') }}">Résultats (inaccessibles avant fermeture)</a>
+    {% else %}
+      <form method="post" class="inline-form" data-confirm="Ouvrir le vote à tous les membres ?">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="open">
+        <button class="btn btn-primary" type="submit" {{ 'disabled' if projects_count == 0 }}>
+          Ouvrir le vote
+        </button>
+      </form>
+      <p class="muted small">
+        Fermé le {{ vote_state.closed_at.strftime('%d/%m/%Y à %H:%M') if vote_state.closed_at else '—' }}.
+        Les résultats sont maintenant consultables.
+      </p>
+      <a class="btn btn-secondary" href="{{ url_for('admin_vote.results') }}">Consulter les résultats</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2 class="card-title">Participation</h2>
+    <p class="card-subtitle">Projets évalués par chaque membre</p>
+  </div>
+  {% if participations %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Membre</th><th>Groupe</th><th class="num">Projets évalués</th><th>Avancement</th></tr></thead>
+        <tbody>
+          {% for row in participations %}
+            <tr>
+              <td class="link-strong">{{ row.user.full_name }} <span class="muted small">({{ row.user.username }})</span></td>
+              <td>{{ row.user.group.name if row.user.group else '—' }}</td>
+              <td class="num">{{ row.done }}/{{ row.expected }}</td>
+              <td class="cell-progress">{{ progress_bar(row.done, row.expected) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('Aucun membre actif', "Créez des comptes USER avant d'ouvrir le vote.") }}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "macros.html" import flashes, csrf with context %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card card">
+    <div class="auth-head">
+      <span class="brand-mark brand-mark-lg" aria-hidden="true">WRO</span>
+      <h1>WRO Future Innovators</h1>
+      <p class="muted">Sélection interne du club</p>
+    </div>
+
+    {{ flashes() }}
+
+    <form method="post" class="form" autocomplete="on">
+      {{ csrf() }}
+      <div class="field">
+        <label for="username">Nom d'utilisateur</label>
+        <input type="text" id="username" name="username" value="{{ username or '' }}"
+               autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password"
+               autocomplete="current-password" required>
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit">Se connecter</button>
+    </form>
+
+    <p class="auth-switch muted">
+      Pas encore de compte ?
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.register') }}">Créer un compte</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

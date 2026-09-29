@@ -1,0 +1,50 @@
+{#
+  Composants réutilisables (Jinja macros) : csrf, boutons, messages, états vides,
+  barres de progression. Objectif : garder les templates courts et cohérents.
+#}
+
+{% macro csrf() %}
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+{% endmacro %}
+
+
+{# Affiche les messages flash. À appeler en début de page. #}
+{% macro flashes() %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+{% endmacro %}
+
+
+{# Bouton de suppression / action destructive, avec confirmation JavaScript. #}
+{% macro confirm_button(label, action, question, variant='danger', icon=None) %}
+  <form method="post" action="{{ action }}" class="inline-form"
+        data-confirm="{{ question }}">
+    {{ csrf() }}
+    <button class="btn btn-{{ variant }} btn-sm" type="submit">
+      {% if icon %}<span aria-hidden="true">{{ icon }}</span>{% endif %}{{ label }}
+    </button>
+  </form>
+{% endmacro %}
+
+
+{% macro empty_state(title, message) %}
+  <div class="empty">
+    <p class="empty-title">{{ title }}</p>
+    <p class="empty-text">{{ message }}</p>
+  </div>
+{% endmacro %}
+
+
+{% macro progress_bar(done, total) %}
+  {% set pct = (done / total * 100) | round | int if total > 0 else 0 %}
+  <div class="progress" role="progressbar" aria-valuenow="{{ done }}" aria-valuemin="0" aria-valuemax="{{ total }}">
+    <div class="progress-bar" style="width: {{ pct }}%"></div>
+  </div>
+{% endmacro %}

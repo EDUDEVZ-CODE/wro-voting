@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty_state with context %}
+
+{% block title %}Administration{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Dashboard administrateur</h1>
+    <p class="muted">Pilotage de la sélection interne.</p>
+  </div>
+  <div class="vote-status {{ 'is-open' if vote_state.is_open else 'is-closed' }}">
+    <span class="dot" aria-hidden="true"></span>
+    <div>
+      <span class="label">Vote</span>
+      <strong>{{ '🟢 Ouvert' if vote_state.is_open else '🔴 Fermé' }}</strong>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-stats">
+  <div class="card stat"><span class="stat-value">{{ stats.projects }}</span><span class="stat-label">Projets</span></div>
+  <div class="card stat"><span class="stat-value">{{ stats.groups }}</span><span class="stat-label">Groupes</span></div>
+  <div class="card stat"><span class="stat-value">{{ stats.users }}</span><span class="stat-label">Membres</span></div>
+  <div class="card stat"><span class="stat-value">{{ stats.evaluations }}</span><span class="stat-label">Évaluations</span></div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Raccourcis</h2></div>
+    <div class="card-body actions-list">
+      <a class="btn btn-primary" href="{{ url_for('admin.project_create') }}">+ Ajouter un projet</a>
+      <a class="btn btn-secondary" href="{{ url_for('admin.groups') }}">Gérer les groupes</a>
+      <a class="btn btn-secondary" href="{{ url_for('admin.users') }}">Gérer les utilisateurs</a>
+      <a class="btn btn-secondary" href="{{ url_for('admin_vote.vote') }}">
+        {{ 'Fermer le vote' if vote_state.is_open else 'Ouvrir le vote' }}
+      </a>
+      <a class="btn btn-secondary" href="{{ url_for('admin_vote.results') }}">Consulter les résultats</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">Suivi par projet</h2>
+      <p class="card-subtitle">Nombre d'évaluations reçues</p>
+    </div>
+    {% if coverage %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Projet</th><th>Groupe</th><th class="num">Évaluations</th></tr></thead>
+          <tbody>
+            {% for row in coverage %}
+              <tr>
+                <td>{{ row.project.name }}</td>
+                <td class="muted">{{ row.project.group.name }}</td>
+                <td class="num">{{ row.evaluations }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('Aucun projet', "Créez les projets des groupes avant d'ouvrir le vote.") }}
+    {% endif %}
+  </section>
+</div>
+
+<p class="muted small">Administrateurs actifs : {{ active_admin_count }}</p>
+{% endblock %}

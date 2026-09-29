@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "macros.html" import flashes, csrf with context %}
+
+{% block title %}Créer un compte{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card card">
+    <div class="auth-head">
+      <span class="brand-mark brand-mark-lg" aria-hidden="true">WRO</span>
+      <h1>Créer un compte</h1>
+      <p class="muted">Inscription comme membre du club</p>
+    </div>
+
+    {{ flashes() }}
+
+    {% if groups %}
+      <form method="post" class="form" autocomplete="on">
+        {{ csrf() }}
+
+        <div class="field">
+          <label for="first_name">Prénom</label>
+          <input type="text" id="first_name" name="first_name" value="{{ form.first_name }}"
+                 maxlength="80" autocomplete="given-name">
+        </div>
+
+        <div class="field">
+          <label for="last_name">Nom</label>
+          <input type="text" id="last_name" name="last_name" value="{{ form.last_name }}"
+                 maxlength="80" autocomplete="family-name">
+        </div>
+
+        <div class="field">
+          <label for="username">Nom d'utilisateur <span class="req">*</span></label>
+          <input type="text" id="username" name="username" value="{{ form.username }}"
+                 autocomplete="username" autocapitalize="none" spellcheck="false"
+                 minlength="3" maxlength="50" required autofocus>
+          <p class="hint">3 à 50 caractères : lettres, chiffres, point, tiret, underscore.</p>
+        </div>
+
+        <div class="field">
+          <label for="password">Mot de passe <span class="req">*</span></label>
+          <input type="password" id="password" name="password" autocomplete="new-password"
+                 minlength="8" required>
+          <p class="hint">8 caractères minimum.</p>
+        </div>
+
+        <div class="field">
+          <label for="password_confirm">Confirmer le mot de passe <span class="req">*</span></label>
+          <input type="password" id="password_confirm" name="password_confirm"
+                 autocomplete="new-password" minlength="8" required>
+        </div>
+
+        <div class="field">
+          <label for="group_id">Groupe <span class="req">*</span></label>
+          <select id="group_id" name="group_id" required>
+            <option value="">— Sélectionner votre groupe —</option>
+            {% for group in groups %}
+              <option value="{{ group.id }}" {{ 'selected' if form.group_id == group.id|string }}>
+                {{ group.name }}
+              </option>
+            {% endfor %}
+          </select>
+          <p class="hint">
+            Votre groupe détermine les projets que vous ne pourrez pas évaluer.
+          </p>
+        </div>
+
+        {# Aucun champ « role » ici : le rôle USER est fixé par le serveur. #}
+        <button class="btn btn-primary btn-block" type="submit">Créer mon compte</button>
+      </form>
+    {% else %}
+      <div class="alert alert-info">
+        Aucun groupe n'est actuellement disponible pour l'inscription.
+        Contactez l'administrateur.
+      </div>
+    {% endif %}
+
+    <p class="auth-switch muted">
+      Déjà un compte ? <a href="{{ url_for('auth.login') }}">Se connecter</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

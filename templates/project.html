@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('main.dashboard') }}">← Mes projets</a>
+</nav>
+
+<article class="card">
+  <div class="project-card-head">
+    <div>
+      <h1 class="project-name">{{ project.name }}</h1>
+      <p class="project-group">{{ project.group.name }}</p>
+    </div>
+    {% if is_own_group %}
+      <span class="badge badge-muted">Votre projet</span>
+    {% elif evaluation %}
+      <span class="badge badge-ok">✓ Évaluation terminée</span>
+    {% endif %}
+  </div>
+
+  <h2 class="section-title">Description</h2>
+  <div class="project-description">{{ project.description }}</div>
+
+  {% if project.source_url %}
+    <h2 class="section-title">Source</h2>
+    <p>
+      <a class="btn btn-ghost btn-sm" href="{{ project.source_url }}" target="_blank" rel="noopener noreferrer">
+        🔗 En savoir plus
+      </a>
+      <span class="muted small">document de soutien du projet</span>
+    </p>
+  {% endif %}
+
+  <hr class="rule">
+
+  <div class="project-actions">
+    {% if is_own_group %}
+      <p class="muted">Vous ne pouvez pas évaluer ce projet : il appartient à votre groupe.</p>
+    {% elif not can_evaluate %}
+      <p class="muted">Vous n'êtes pas autorisé à évaluer ce projet.</p>
+    {% elif not vote_state.is_open %}
+      <p class="muted">Le vote est fermé, les évaluations ne sont plus possibles.</p>
+    {% elif evaluation %}
+      <a class="btn btn-secondary" href="{{ url_for('main.evaluate', project_id=project.id) }}">
+        Modifier mon évaluation
+      </a>
+      <form method="post" action="{{ url_for('main.delete_evaluation', evaluation_id=evaluation.id) }}"
+            data-confirm="Supprimer définitivement votre évaluation ?">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost" type="submit">Supprimer mon évaluation</button>
+      </form>
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('main.evaluate', project_id=project.id) }}">
+        Évaluer ce projet
+      </a>
+    {% endif %}
+  </div>
+
+  {% if evaluation %}
+    <p class="muted small">Total donné : {{ evaluation.total }} / {{ total_points }}</p>
+  {% endif %}
+</article>
+{% endblock %}

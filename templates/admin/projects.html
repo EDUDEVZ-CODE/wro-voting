@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import flashes, confirm_button, empty_state with context %}
+
+{% block title %}Projets{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Projets</h1>
+    <p class="muted">Chaque projet appartient à un groupe du club.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('admin.project_create') }}">+ Ajouter un projet</a>
+</div>
+
+{{ flashes() }}
+
+{% if projects %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Projet</th><th>Groupe</th><th>Source</th><th class="num">Éval.</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for project in projects %}
+            <tr>
+              <td>
+                <a class="link-strong" href="{{ url_for('main.project_detail', project_id=project.id) }}">{{ project.name }}</a>
+                <p class="cell-hint">{{ project.description|truncate(110, true, '…') }}</p>
+              </td>
+              <td>{{ project.group.name }}</td>
+              <td>
+                {% if project.source_url %}
+                  <a href="{{ project.source_url }}" target="_blank" rel="noopener noreferrer">🔗 source</a>
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </td>
+              <td class="num">{{ counts.get(project.id, 0) }}</td>
+              <td class="row-actions">
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.project_edit', project_id=project.id) }}">Modifier</a>
+                {{ confirm_button('Supprimer', url_for('admin.project_delete', project_id=project.id),
+                     'Supprimer « ' ~ project.name ~ ' » et toutes ses évaluations ?') }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  {{ empty_state('Aucun projet', 'Utilisez « + Ajouter un projet » pour créer le premier projet.') }}
+{% endif %}
+{% endblock %}

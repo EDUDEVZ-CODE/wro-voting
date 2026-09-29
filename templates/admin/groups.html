@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import flashes, confirm_button, csrf with context %}
+
+{% block title %}Groupes{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Groupes</h1>
+    <p class="muted">Un utilisateur et un projet appartiennent à un seul groupe.</p>
+  </div>
+</div>
+
+{{ flashes() }}
+
+<form method="post" class="card form form-inline">
+  {{ csrf() }}
+  <div class="field">
+    <label for="group-name">Nouveau groupe</label>
+    <input type="text" id="group-name" name="name" value="{{ form.name }}"
+           placeholder="Groupe A" required maxlength="80">
+  </div>
+  <button class="btn btn-primary" type="submit">Ajouter</button>
+</form>
+
+{% if groups %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Groupe</th><th class="num">Membres</th><th class="num">Projets</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for group in groups %}
+            <tr>
+              <td class="link-strong">{{ group.name }}</td>
+              <td class="num">{{ user_counts.get(group.id, 0) }}</td>
+              <td class="num">{{ project_counts.get(group.id, 0) }}</td>
+              <td class="row-actions">
+                {{ confirm_button('Supprimer', url_for('admin.group_delete', group_id=group.id),
+                     'Supprimer le groupe « ' ~ group.name ~' » ?') }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <p class="muted">Aucun groupe créé. Commencez par créer les groupes du club.</p>
+{% endif %}
+{% endblock %}

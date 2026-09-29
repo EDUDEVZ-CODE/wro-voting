@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "macros.html" import flashes, csrf with context %}
+
+{% block title %}Évaluer — {{ project.name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('main.dashboard') }}">← Mes projets</a>
+</nav>
+
+<div class="page-head">
+  <div>
+    <h1>Évaluation du projet : {{ project.name }}</h1>
+    <p class="muted">{{ project.group.name }} · une note de 0 au maximum par critère</p>
+  </div>
+</div>
+
+{{ flashes() }}
+
+<form method="post" class="card" id="evaluate-form">
+  {{ csrf() }}
+
+  <div class="card-body">
+    {% for field, label, maximum, hint in criteria %}
+      <div class="criterion">
+        <div class="criterion-head">
+          <label for="{{ field }}">{{ label }}</label>
+          <span class="criterion-max">/ {{ maximum }}</span>
+        </div>
+        <p class="hint">{{ hint }}</p>
+        <div class="score-input">
+          <input type="number" inputmode="numeric" id="{{ field }}" name="{{ field }}"
+                 data-max="{{ maximum }}"
+                 min="0" max="{{ maximum }}" step="1" required
+                 value="{{ scores.get(field) if scores.get(field) is not none else 0 }}">
+          <span class="score-max">sur {{ maximum }}</span>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="evaluate-footer">
+    <div class="total-box">
+      <span class="total-label">Total</span>
+      <output class="total-value" id="total-value"
+              for="pertinence innovation impact technologie faisabilite presentation">{{ computed_total }}</output>
+      <span class="total-max">/ {{ total_points }}</span>
+    </div>
+    <button class="btn btn-primary" type="submit">Enregistrer mon évaluation</button>
+  </div>
+
+  <p class="muted small evaluate-note">
+    Le total est recalculé par le serveur à l'enregistrement : il n'est pas
+    envoyé par le navigateur.
+  </p>
+</form>
+{% endblock %}

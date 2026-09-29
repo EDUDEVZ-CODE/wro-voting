@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf with context %}
+
+{% block title %}{{ 'Modifier' if project else 'Nouveau' }} projet{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb"><a href="{{ url_for('admin.projects') }}">← Projets</a></nav>
+
+<div class="page-head">
+  <div>
+    <h1>{{ 'Modifier le projet' if project else 'Ajouter un projet' }}</h1>
+    <p class="muted">La source est facultative et sert uniquement de support documentaire.</p>
+  </div>
+</div>
+
+<form method="post" class="card form">
+  {{ csrf() }}
+
+  <div class="card-body">
+    <div class="field">
+      <label for="name">Nom du projet <span class="req">*</span></label>
+      <input type="text" id="name" name="name" value="{{ form.name }}" required maxlength="150">
+    </div>
+
+    <div class="field">
+      <label for="group_id">Groupe <span class="req">*</span></label>
+      <select id="group_id" name="group_id" required>
+        <option value="">— Choisir un groupe —</option>
+        {% for group in groups %}
+          <option value="{{ group.id }}" {{ 'selected' if form.group_id == group.id|string }}>{{ group.name }}</option>
+        {% endfor %}
+      </select>
+      <p class="hint">Le groupe détermine qui ne pourra pas évaluer ce projet.</p>
+    </div>
+
+    <div class="field">
+      <label for="description">Description <span class="req">*</span></label>
+      <textarea id="description" name="description" rows="8" required
+                placeholder="Problème traité, solution proposée, technologies utilisées…">{{ form.description }}</textarea>
+    </div>
+
+    <div class="field">
+      <label for="source_url">Source URL <span class="muted small">(facultatif)</span></label>
+      <input type="url" id="source_url" name="source_url" value="{{ form.source_url }}"
+             placeholder="https://exemple.com/article">
+      <p class="hint">Lien de documentation du projet. Aucun point bonus n'est associé.</p>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Enregistrer</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.projects') }}">Annuler</a>
+  </div>
+</form>
+{% endblock %}
